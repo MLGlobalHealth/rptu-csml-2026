@@ -13,9 +13,5 @@ Winter term 2026/27 ~ RPTU Kaiserslautern-Landau
 <dt>Office hours</dt>
 <dd>Wednesdays at 9:15, every week, Building 48, Room 460<br>
 No appointment needed, just come along with your partners to discuss, even if you don't have questions. Everyone <em>must</em> attend at least once per month!</dd>
-<dt>Project signup deadline: 04.11.2026 23:59</dt>
-<dd>
-On <a href="https://github.com/MLGlobalHealth/rptu-csml-2026/issues">GitHub issues</a> or in person at office hours on 04.11.2026
-</dd>
 </dl>
 

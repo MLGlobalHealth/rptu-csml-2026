@@ -61,6 +61,17 @@ check_countries(table, weights, areas, ["SPI1", "SPEI1"])
 `from ... import ...` works when your notebook or script is in this folder.
 Otherwise, copy the files next to your code.
 
+Or run the whole benchmark from the command line (from the repo folder). It
+writes `drought_by_fnid.csv` and `country_checks.csv`:
+
+```bash
+python drought/benchmark_means.py --areas ../data/task_set/areas.geojson \
+    --grid-dir ../data/raw --out-dir ../data/processed
+```
+
+Without options it uses `data/areas_simplified.geojson`, `data/raw` and
+`data/processed` inside the repo.
+
 | Function | Takes | Returns |
 |---|---|---|
 | `make_weights(ds, areas, key="shapeName")` | the grid, the table of areas, the name of the key column | one row per piece of a grid square inside an area: `lat`, `lon`, the key column, `area_km2`, `weight` |
@@ -113,9 +124,16 @@ per country: `data/raw/<country code>/`, e.g. `data/raw/CM/`.
 - Cameroon: box 13.5 N, 1.25 N, 8 E, 16.5 E; SPEI1 and SPI1, January 1996 to
   December 2025 (360 files each)
 
-**FEWS NET areas:** `areas_simplified.geojson` from Group 2
+**FEWS NET areas:** the task areas of Group 2's benchmark
 (https://github.com/Asim-2000/rptu-csml-2026/tree/main/Asim), saved in
-`data/task_set/`.
+`data/task_set/` next to the repo:
+
+- `areas.csv` and `areas_simplified.geojson`: from Group 2's repo. The
+  simplified borders are meant for maps (a copy is in this repo in `data/`).
+- `areas.geojson`: the exact borders (118 MB, too large for GitHub). Group 2
+  recommends it for area means but did not upload it. Build it with
+  `python data/build_areas.py`, which downloads the FEWS NET boundary packages
+  the way Group 2 did (about 6 minutes).
 
 Before you run a notebook, set the paths in its first code cell:
 
@@ -149,14 +167,36 @@ area and month, columns `fnid`, `month`, `SPI1`, `SPEI1`: 96 areas x 360 months
 Checks: completeness, weights add up to 1, the grid covers every area, missing
 values, small areas, range of the values, and a map of one month.
 
+**All 10 countries** (`benchmark_means.py` with the exact `areas.geojson`, run
+on 08.12.2026, about 35 minutes): `drought_by_fnid.csv`, columns `fnid`,
+`country_code`, `month`, `SPI1`, `SPEI1`: 3,832 areas x 348 months (1996–2024)
+= 1,333,536 rows; and `country_checks.csv`.
+
+Checks: every country has all its areas, 348 months per area, no duplicates,
+weights add up to 1, and the grid covers at least 99.99 % of every area.
+Compared with the simplified borders (Cameroon), the values change by 0.0001
+on average and by at most 0.009.
+
 ## Known limits
 
 - **EDDI is not included yet**, because the data is not there yet.
-- **Only Cameroon so far.** `all_countries.py` is written for all 10 benchmark
-  countries, but only the Cameroon grids are downloaded.
-- **Simplified area borders:** the FEWS NET areas come from
-  `areas_simplified.geojson` (borders moved by up to about 100 m). Group 2's
-  exact `areas.geojson` is not available yet.
+- **Up to 2024 only** for the 10 countries (the training cutoff of the
+  benchmark is 31.12.2024). To make the forecasts, January 2025 to August 2026
+  still has to be downloaded.
+- **Missing values in all 10 countries** (exact borders): SPEI1 has none,
+  except one coastal area in Haiti (`HT2015C307010308`) that is missing in
+  every month for both indexes: its grid squares are over the sea. SPI1 is
+  missing in some months in Nigeria (209 areas, 1,196 values, mostly dry-season
+  months such as February), Afghanistan (75 areas, 398 values), Cameroon and
+  Ethiopia: in those months no square of the area had a value.
+- **Area borders:** `area_means.ipynb` and the Cameroon results use
+  `areas_simplified.geojson` (borders moved by up to about 100 m).
+  `benchmark_means.py` should be run with the exact `areas.geojson`
+  (`--areas`). Our rebuilt `areas.geojson` (downloaded 08.12.2026) has all
+  3,832 task areas. Simplified like Group 2 did (`simplify(0.001)`), 2,831
+  areas are identical to their `areas_simplified.geojson` and the others differ
+  by at most 0.0018° (about 200 m), probably because of a different software
+  version or small border updates at FEWS NET.
 - **SPI1 has missing values.** Departments: 8 (February 2019 in seven northern
   departments, December 2008 in Faro). FEWS NET areas: 18, mostly February 2019
   in the north, but also single months in 1999, 2008, 2013, 2017 and 2025; one
@@ -197,9 +237,18 @@ merged. Full credit in `../data/boundaries/README.md`.
 
 ### FEWS NET area borders
 
-FEWS NET (Famine Early Warning Systems Network) boundary packages from the
-FEWS NET Data Warehouse (https://fdw.fews.net), combined and simplified by
-Group 2 into `areas_simplified.geojson`.
+**Data:** FEWS NET (Famine Early Warning Systems Network) boundary packages
+from the FEWS NET Data Warehouse, https://fdw.fews.net
+(`https://fdw.fews.net/api/ipcpackage/?country_code=XX`).
+
+**Task set:** the list of task areas (`areas.csv`) and `areas_simplified.geojson`
+were prepared by Group 2 (https://github.com/Asim-2000/rptu-csml-2026/tree/main/Asim).
+
+**Changes:** `data/build_areas.py` follows Group 2's steps: the shapes of all
+reports are joined, the first shape of every `fnid` is kept, and only the task
+areas are kept. The borders themselves are not changed.
+
+Under a map or plot: "Boundaries: FEWS NET; task areas: Group 2".
 
 ### When you share or use the results
 

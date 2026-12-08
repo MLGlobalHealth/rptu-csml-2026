@@ -11,16 +11,21 @@ INDICES = ["SPI1", "SPEI1"]
 # and `python benchmark_means.py` (from drought/) both work.
 REPO_DIR = Path(__file__).resolve().parent.parent
 
-# Replace with data/areas.geojson once the exact non-simplified file is available
+# Group 2 recommends the exact areas.geojson for area means (the simplified file
+# is meant for maps). It is too large for the repo: build it with
+# data/build_areas.py and pass it with --areas ../data/task_set/areas.geojson
 AREAS_PATH = REPO_DIR / "data" / "areas_simplified.geojson"
 GRID_DIR = REPO_DIR / "data" / "raw"
 OUT_DIR = REPO_DIR / "data" / "processed"
 
 
 def main() -> None:
-    # The grids and the results can also live outside the repo:
-    # python drought/benchmark_means.py --grid-dir ../data/raw --out-dir ../data/processed
+    # The area file, the grids and the results can also live outside the repo:
+    # python drought/benchmark_means.py --areas ../data/task_set/areas.geojson \
+    #     --grid-dir ../data/raw --out-dir ../data/processed
     parser = argparse.ArgumentParser(description="Drought means per FEWS NET area and month")
+    parser.add_argument("--areas", type=Path, default=AREAS_PATH,
+                        help="FEWS NET area file (default: data/areas_simplified.geojson in the repo)")
     parser.add_argument("--grid-dir", type=Path, default=GRID_DIR,
                         help="folder with one subfolder of .nc files per country (default: data/raw in the repo)")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR,
@@ -31,7 +36,9 @@ def main() -> None:
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    areas = gpd.read_file(AREAS_PATH)
+    areas_path = args.areas.resolve()
+    print(f"areas: {areas_path}")
+    areas = gpd.read_file(areas_path)
     table, weights = all_means(COUNTRIES, areas, str(grid_dir), INDICES)
 
     if table is None or weights is None:

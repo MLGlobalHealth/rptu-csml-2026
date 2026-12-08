@@ -179,7 +179,11 @@ on average and by at most 0.009.
 
 ## Known limits
 
-- **EDDI is not included yet**, because the data is not there yet.
+- **EDDI is not included.** It is not in the Copernicus drought dataset and
+  would have to be computed from ERA5 weather data. If it is added later:
+  open the EDDI grid, call `area_means` with its variable name and merge the
+  column (call `make_weights` again if it is on a different grid). Note that
+  positive EDDI means drier, the opposite sign of SPI and SPEI.
 - **Up to 2024 only** for the 10 countries (the training cutoff of the
   benchmark is 31.12.2024). To make the forecasts, January 2025 to August 2026
   still has to be downloaded.

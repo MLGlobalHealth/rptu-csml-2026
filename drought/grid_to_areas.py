@@ -68,7 +68,8 @@ def make_weights(ds, areas, key="shapeName"):
     The weights of one area add up to 1.
 
     The weights depend only on the grid and the borders, not on the month or
-    the index. Compute them once and use them for SPI, SPEI and EDDI.
+    the index. Compute them once and use them for every index on the same grid
+    (for example SPI1 and SPEI1).
     """
     # the grid points are one square apart, so half of that distance is half a square
     # (0.125 degrees for a 0.25 degree grid); read from the grid, so other grids work too

@@ -36,6 +36,7 @@ The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\r
 | --- | --- |
 | `ASIM_DATA/tasks_CM.csv` | 1,536 Cameroon forecast tasks |
 | `ASIM_DATA/truth_train_CM.csv` | 1,440 FEWS NET training labels (from 2020) |
+| `ASIM_DATA/fewsnet_projections_CM.csv` | FEWS NET's ML1/ML2 projections for Cameroon (13,440 rows, copied from Asim's file) |
 | `WorldBankDataset - CMR_RTFP_mkt_2007_2026-12-14.csv` | World Bank real-time food prices by market, 2007–2026 (27 MB) |
 | `ASIM_DATA/Forecast Submission Standard.pdf` | Partial copy of the rules (no cutoffs) |
 | `ASIM_DATA/Data_Cleaning_Exploration_and_Country_Selection.ipynb` | Asim's data cleaning and country selection |
@@ -59,16 +60,51 @@ Why use a basket (of food items) instead of one column per item:
 2. Less noise: one market's odd price for one item barely moves the average.
 3. Fewer gaps: if an item wasn't recorded that month, the basket uses the items that were. That's why maize can be patchy and the basket still has no empty rows. Regions with no market data that month are also filled with the national value: about 40–47% of basket rows (385 of 1,050 rows have `n_markets = 0`). The `_from_national` columns flag these rows, so the model can use them as features, or we can drop regions with very few markets.
 
+Columns:
+
+- `region`, `data_month` (last month of prices used), `forecast_date` (the forecast date that row is for)
+- `n_markets` (how many of the region's markets had a price that month)
+- `basket_change_3m`, `basket_change_12m`, `rice_change_12m`: log changes, where 0.10 ≈ +10%
+- a `_from_national` column for each feature: True when the region had no prices of its own and the national figure was used
+
+## Baselines (baselines.py → baseline_scores_CM.csv)
+
+The 2025–26 truth isn't shared, so the script pretends to forecast every round from Feb 2021 to Oct 2024, at leads 1–4. Each forecast uses only FEWS NET data published before its forecast date. The headline uses the 2023–24 rounds (2,304 tasks), where we'll also compare our models.
+
+| Baseline (2023–24) | RPS | Skill vs persistence |
+| --- | --- | --- |
+| Persistence | 0.053 | 0 |
+| Climatology | 0.051 | +0.04 |
+| FEWS NET ML2 (leads 1–3 only) | 0.057 | −0.11 |
+| Stale persistence: the phase from 12 months earlier (our own check) | 0.052 | +0.01 |
+
+What we learned:
+
+- 2023–24 was calm. Only 5% of tasks changed phase, against 21% in 2021 and 16% in 2022. In calm years persistence is very hard to beat. In 2021–22, climatology and last year's phase beat it by about 40%.
+- Changes are seasonal. A few Phase 3 areas drop to Phase 2 in October and go back up in February, so last year's phase for the same month often beats the latest phase.
+- Leads 1–3 get exactly the same FEWS NET information (the same latest round and the same ML2), so every baseline gives the same forecast at all three. Only data that updates monthly, like prices, can make a 1-month forecast better than a 3-month one.
+- FEWS NET ML2 catches most changes but predicts June worsenings that don't happen.
+- For the Oct 2025 target the newest phase is Oct 2024, so the benchmark's persistence there is our stale persistence. It is about as strong as fresh persistence.
+- 2023–24 has only 108 changed tasks, so comparing models on those two years alone is noisy. Check 2021–22 as well.
+- Open question for Asim: persistence on Phase 1 or 5 has only one neighbour. We rescale to 0.89/0.11. If Asim uses 0.9/0.1, persistence's RPS goes from 0.0528 to 0.0513.
+
 ## Progress log
 
 - **Before 23 Dec:** initial EDA and data cleaning for Cameroon (commit 953a0d4).
 - **23 Dec:** pushed `tasks_CM.csv` and `truth_train_CM.csv` (ba72cd1).
 - **24 Dec:** pushed the World Bank RTFP dataset (3bb9c0c).
-- **25 Dec:** created and pushed these project notes (84c8167).
+- **24 Dec:** made a page of parallel tasks for teammates, [Cameroon forecast team tasks](https://claude.ai/artifact/R3nCGGRwhHuiHpN2Amc7wf) (private until shared from claude.ai). Task 1: FEWS NET phases for Oct 2025, Feb 2026 and Jun 2026. Task 2a: do prices move before phases change? Task 2b: is the 2026 rice drop in Southwest and North real?
 - **25 Dec:** ran `build_price_features.py` and pushed it with `price_features_CM.csv`.
+- **25 Dec:** Asim answered all our open questions except the 2026 rice drop (Task 2b).
+- **25 Dec:** added `baselines.py`: persistence, climatology and FEWS NET ML2 backtested on the 2021–2024 rounds (results under Baselines).
 
 ## Next steps / open questions
 
 - [x] Build model features from prices (lagged, as of each forecast_date)
-- [ ] Reproduce the persistence and climatology baselines for Cameroon
+- [x] Reproduce the persistence and climatology baselines for Cameroon (`baselines.py`)
+- [ ] Ask Asim how persistence handles Phase 1 and 5 (see Baselines)
+- [ ] Build training rows: one per area, round and lead, with the latest phase, last year's phase for the same month, the season, the region and the price features
 - [ ] Train a model on data up to 31 Dec 2024 only
+- [ ] Task 1 (teammate): recent FEWS NET phases → `fewsnet_cs_recent_CM.csv`
+- [ ] Task 2a (teammate): notebook on whether price changes come before phase changes
+- [ ] Task 2b (teammate): is the 2026 rice drop real? Still open with Asim

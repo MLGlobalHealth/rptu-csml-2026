@@ -9,6 +9,8 @@ For each Cameroon area and target month in `tasks_CM.csv`, predict the **IPC pha
 - Target months: Oct 2025, Feb 2026, Jun 2026, Oct 2026
 - Lead times: 1–4 months ahead of each target
 
+First milestone: initial results and a working prototype for Prof. Flaxman. We improve the forecasts afterwards, based on his feedback, so the first model doesn't need to be impressive.
+
 The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\rptu-csml-2026\Asim\README.md`. Check there first.
 
 ## Key rules
@@ -97,8 +99,27 @@ One row per forecast (area, target month, lead), with everything a model may kno
 - The 2025 gap: FEWS NET published nothing from Nov 2024 to Sep 2025. So each training forecast is built 4 times (`scenario` 1–4), each hiding the same months the gap hides for one test target (Oct 2025, Feb 2026, Jun 2026, Oct 2026). Validate on all 4 scenarios together.
 - Features: the newest phase and its age, the newest phase for the same month of the year, the area's history (number of rounds, share in Phase 2 and 3+), FEWS NET's ML2 projection (declare it in `model.yaml` if used), season, lead, region and the price features.
 - Bar to beat: persistence on the 2023–24 rows over all 4 scenarios has RPS 0.0558. That's above the 0.053 under Baselines because in scenario 2 the 4-month forecasts only know a phase from 16 months before the target.
-- Empty values: `same_month_*` in 4,128 early training rows, and `ml2_phase` wherever FEWS NET published no projection. The model has to handle both.
+- Empty values: `same_month_*` in 4,128 early training rows, and `ml2_phase` wherever FEWS NET published no projection. `logistic_model.py` gives both to the model as "unknown" inputs.
 - The test rows need `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task). Without it, the 2026 targets only know Oct 2024, so rebuild them when it arrives.
+
+## First model (logistic_model.py → model_scores_CM.csv)
+
+A multinomial logistic regression on the training rows, backtested like the baselines: each round from Feb 2021 on is forecast by a model trained only on rounds published before the forecast date. Empty values become "unknown" inputs, and numbers are capped at the training range (e.g. the 2026 rice drop). The script's docstring has the details.
+
+| Model (all 4 scenarios) | RPS 2023–24 | Skill | RPS 2021–22 | Skill |
+| --- | --- | --- | --- | --- |
+| Persistence | 0.0558 | 0 | 0.1441 | 0 |
+| History (FEWS NET phases, season, region) | 0.0434 | +0.22 | 0.0666 | +0.54 |
+| History + prices | 0.0527 | +0.06 | 0.0708 | +0.51 |
+| History + ML2 | 0.0399 | +0.29 | 0.0678 | +0.53 |
+| History + prices + ML2 | 0.0504 | +0.10 | 0.0706 | +0.51 |
+
+What we learned:
+
+- The model beats persistence in both periods, mostly on the forecasts where the phase changed (2023–24 RPS 0.25, against 0.81 for persistence).
+- Prices make it worse in both periods, at every regularisation strength tried. Most of the damage is in Northwest and Southwest. The basket weight has a backwards sign (bigger price rises → less Phase 3), so the model is fitting coincidences in time.
+- ML2 helps in 2023–24 but not in 2021–22. Asim reports models that use it separately.
+- Scenario 1 (like Oct 2025, newest phase a year old): the model loses to persistence in 2023–24 (0.0567 vs 0.0522) and wins in 2021–22 (0.0780 vs 0.0920).
 
 ## Progress log
 
@@ -110,6 +131,7 @@ One row per forecast (area, target month, lead), with everything a model may kno
 - **25 Dec:** Asim answered all our open questions except the 2026 rice drop (Task 2b).
 - **25 Dec:** added `baselines.py`: persistence, climatology and FEWS NET ML2 backtested on the 2021–2024 rounds (results under Baselines).
 - **26 Dec:** added `build_training_rows.py`: training rows (2020–2024, with the 2025 gap simulated) and test rows for the model.
+- **26 Dec:** added `logistic_model.py`, the first model: it beats persistence in the backtest, and prices don't help it yet (results under First model).
 
 ## Next steps / open questions
 
@@ -118,7 +140,12 @@ One row per forecast (area, target month, lead), with everything a model may kno
 - [ ] Ask Asim how persistence handles Phase 1 and 5 (see Baselines)
 - [x] Build training rows (`build_training_rows.py`)
 - [ ] Rebuild the test rows when `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task) arrives
-- [ ] Train a model on data up to 31 Dec 2024 only. Start with multinomial logistic regression and compare it with persistence on the 2023–24 rows (all 4 scenarios); check 2021–22 too
+- [x] Train a first model on data up to 31 Dec 2024 only (`logistic_model.py`)
+- [ ] Make prices useful, e.g. each region's change minus the national change, or prices only for areas near a phase boundary. Use the findings of Task 2a (the teammates' task)
+- [x] Use FEWS NET's ML2 projections as a model input (decided 26 Dec; Asim reports such models separately)
+- [ ] Try stronger regularisation: alpha 10 was slightly better for the history model in both periods
+- [ ] Try ordinal regression. Multinomial logistic regression treats the phases as unrelated categories; ordinal regression knows they are ordered (2 lies between 1 and 3), and RPS rewards forecasts that land close to the real phase
+- [ ] Once the model is chosen and Task 1's data (the teammates' task) is in: forecast the test rows, write `forecasts.csv` and `model.yaml`. `model.yaml` must say `uses_fewsnet_projections: yes`
 - [ ] Task 1 (teammate): recent FEWS NET phases → `fewsnet_cs_recent_CM.csv`
 - [ ] Task 2a (teammate): notebook on whether price changes come before phase changes
 - [ ] Task 2b (teammate): is the 2026 rice drop real? Still open with Asim

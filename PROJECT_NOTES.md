@@ -1,6 +1,6 @@
 # Project notes: Cameroon famine forecasting (CSML 2026)
 
-Last updated: 25 Dec 2026
+Last updated: 26 Dec 2026
 
 ## Goal
 
@@ -37,6 +37,7 @@ The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\r
 | `ASIM_DATA/tasks_CM.csv` | 1,536 Cameroon forecast tasks |
 | `ASIM_DATA/truth_train_CM.csv` | 1,440 FEWS NET training labels (from 2020) |
 | `ASIM_DATA/fewsnet_projections_CM.csv` | FEWS NET's ML1/ML2 projections for Cameroon (13,440 rows, copied from Asim's file) |
+| `ASIM_DATA/areas_CM.csv` | The 96 Cameroon areas with their region (ADMIN1), copied from Asim's file |
 | `WorldBankDataset - CMR_RTFP_mkt_2007_2026-12-14.csv` | World Bank real-time food prices by market, 2007–2026 (27 MB) |
 | `ASIM_DATA/Forecast Submission Standard.pdf` | Partial copy of the rules (no cutoffs) |
 | `ASIM_DATA/Data_Cleaning_Exploration_and_Country_Selection.ipynb` | Asim's data cleaning and country selection |
@@ -88,6 +89,17 @@ What we learned:
 - 2023–24 has only 108 changed tasks, so comparing models on those two years alone is noisy. Check 2021–22 as well.
 - Open question for Asim: persistence on Phase 1 or 5 has only one neighbour. We rescale to 0.89/0.11. If Asim uses 0.9/0.1, persistence's RPS goes from 0.0528 to 0.0513.
 
+## Training rows (build_training_rows.py → training_rows_CM.csv, test_rows_CM.csv)
+
+One row per forecast (area, target month, lead), with everything a model may know on its forecast date. The script's docstring has the details.
+
+- `training_rows_CM.csv`: 20,256 rows for the Jun 2020 – Oct 2024 rounds, with the phase FEWS NET recorded (`observed`). `test_rows_CM.csv`: the 1,536 tasks, with the same columns.
+- The 2025 gap: FEWS NET published nothing from Nov 2024 to Sep 2025. So each training forecast is built 4 times (`scenario` 1–4), each hiding the same months the gap hides for one test target (Oct 2025, Feb 2026, Jun 2026, Oct 2026). Validate on all 4 scenarios together.
+- Features: the newest phase and its age, the newest phase for the same month of the year, the area's history (number of rounds, share in Phase 2 and 3+), FEWS NET's ML2 projection (declare it in `model.yaml` if used), season, lead, region and the price features.
+- Bar to beat: persistence on the 2023–24 rows over all 4 scenarios has RPS 0.0558. That's above the 0.053 under Baselines because in scenario 2 the 4-month forecasts only know a phase from 16 months before the target.
+- Empty values: `same_month_*` in 4,128 early training rows, and `ml2_phase` wherever FEWS NET published no projection. The model has to handle both.
+- The test rows need `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task). Without it, the 2026 targets only know Oct 2024, so rebuild them when it arrives.
+
 ## Progress log
 
 - **Before 23 Dec:** initial EDA and data cleaning for Cameroon (commit 953a0d4).
@@ -97,14 +109,16 @@ What we learned:
 - **25 Dec:** ran `build_price_features.py` and pushed it with `price_features_CM.csv`.
 - **25 Dec:** Asim answered all our open questions except the 2026 rice drop (Task 2b).
 - **25 Dec:** added `baselines.py`: persistence, climatology and FEWS NET ML2 backtested on the 2021–2024 rounds (results under Baselines).
+- **26 Dec:** added `build_training_rows.py`: training rows (2020–2024, with the 2025 gap simulated) and test rows for the model.
 
 ## Next steps / open questions
 
 - [x] Build model features from prices (lagged, as of each forecast_date)
 - [x] Reproduce the persistence and climatology baselines for Cameroon (`baselines.py`)
 - [ ] Ask Asim how persistence handles Phase 1 and 5 (see Baselines)
-- [ ] Build training rows: one per area, round and lead, with the latest phase, last year's phase for the same month, the season, the region and the price features
-- [ ] Train a model on data up to 31 Dec 2024 only
+- [x] Build training rows (`build_training_rows.py`)
+- [ ] Rebuild the test rows when `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task) arrives
+- [ ] Train a model on data up to 31 Dec 2024 only. Start with multinomial logistic regression and compare it with persistence on the 2023–24 rows (all 4 scenarios); check 2021–22 too
 - [ ] Task 1 (teammate): recent FEWS NET phases → `fewsnet_cs_recent_CM.csv`
 - [ ] Task 2a (teammate): notebook on whether price changes come before phase changes
 - [ ] Task 2b (teammate): is the 2026 rice drop real? Still open with Asim

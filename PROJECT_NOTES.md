@@ -119,7 +119,7 @@ What we learned:
 
 - The model beats persistence in both periods, mostly on the forecasts where the phase changed (2023–24 RPS 0.25, against 0.81 for persistence).
 - Raw prices make it worse in both periods, at every regularisation strength tried, and the basket weight has a backwards sign (bigger price rises → less Phase 3): the model fits countrywide swings that happened to coincide with other changes.
-- Relative prices fix 2021–22: there they give the best model on all three scores. In 2023–24 they still hurt, almost all of it in Southwest. Its areas dropped to Phase 2 every October in 2020–22 but stayed in Phase 3 all of 2023–24; the price model put even more probability on Phase 2 there than the model without prices (0.29 vs 0.24 in 2023, 0.17 vs 0.06 in 2024).
+- Relative prices fix 2021–22: there they give the best model on all three scores. In 2023–24 they still hurt, 94% of it in Southwest. There, 10, 11 and 5 of the 11 areas dropped to Phase 2 in October 2020, 2021 and 2022, but all 11 stayed in Phase 3 throughout 2023–24; the price model put even more probability on Phase 2 there than the model without prices (0.29 vs 0.24 in 2023, 0.17 vs 0.06 in 2024).
 - Tried in a prototype, no better: using prices only for areas that were ever in Phase 2 or worse.
 - ML2 helps in 2023–24 but not in 2021–22. We use it (see Next steps).
 - Scenario 1 (like Oct 2025, newest phase a year old): the model loses to persistence in 2023–24 (0.0567 vs 0.0522) and wins in 2021–22 (0.0780 vs 0.0920).

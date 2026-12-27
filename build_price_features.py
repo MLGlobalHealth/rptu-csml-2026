@@ -13,7 +13,12 @@ What it does:
   4. Each region takes the median change across its markets. The "food basket" change is
      the average over the six items. A region with no prices of its own gets the national
      figure, and the matching "_from_national" column says so.
-  5. The cutoff is built in: features_as_of(prices, month) first drops every price after
+  5. Each feature also comes "vs national": the region's change minus the national change,
+     item by item, averaged over the items the region has. Countrywide swings, like the
+     2022 food price spike, hit every region at once, so a model can mistake them for
+     whatever else happened that year. The relative change keeps only what is special
+     about the region.
+  6. The cutoff is built in: features_as_of(prices, month) first drops every price after
      `month` and does every other step after that, so no row can contain information from
      a later month.
 
@@ -29,6 +34,8 @@ Output: price_features_CM.csv, one row per region and month:
                    column would be empty for ~40% of training rows (maize stays in the basket)
   *_from_national  True when the region had no prices of its own and the national figure
                    was used; the value is empty only if no market had a price either
+  *_vs_national    the same three changes minus the national change; 0 when the region
+                   had no prices of its own (it is then no different from the country)
 
 Run:  py build_price_features.py          (needs pandas:  py -m pip install pandas)
 """
@@ -108,6 +115,14 @@ def features_as_of(prices, month):
     for name, (regional, national) in features.items():
         out[name] = regional.fillna(national).to_numpy()
         out[name + "_from_national"] = regional.isna().to_numpy()
+
+    # the same changes compared with the country, item by item and then averaged, so a
+    # region with only some of the items is compared on those items
+    vs_national = {"basket_change_3m": (reg3 - nat["chg3"]).mean(axis=1),
+                   "basket_change_12m": (reg12 - nat["chg12"]).mean(axis=1),
+                   "rice_change_12m": reg12["rice"] - nat.loc["rice", "chg12"]}
+    for name, diff in vs_national.items():
+        out[name + "_vs_national"] = diff.fillna(0).to_numpy()
     return out
 
 

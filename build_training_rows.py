@@ -42,7 +42,9 @@ Features (all as of the forecast date)
   target_season, lead_months, region
   basket_change_3m, basket_change_12m, rice_change_12m and their _from_national flags:
                              the region's food price changes up to the month before
-                             the forecast date, from price_features_CM.csv
+                             the forecast date, from price_features_CM.csv; the
+                             _vs_national columns are the same changes minus the
+                             national change
 
 Test rows also use FEWS NET phases published after October 2024, from
 fewsnet_cs_recent_CM.csv (in the repo root or ASIM_DATA), which our teammates are making
@@ -67,7 +69,9 @@ FIRST_TARGET = pd.Period("2020-06", "M")  # the first round that has a round bef
 SEASON = {2: "Feb", 6: "Jun", 10: "Oct"}
 PRICE_COLS = ["basket_change_3m", "basket_change_3m_from_national",
               "basket_change_12m", "basket_change_12m_from_national",
-              "rice_change_12m", "rice_change_12m_from_national"]
+              "rice_change_12m", "rice_change_12m_from_national",
+              "basket_change_3m_vs_national", "basket_change_12m_vs_national",
+              "rice_change_12m_vs_national"]
 ID_COLS = ["forecast_date", "fnid", "target_month", "lead_months", "scenario"]
 FEATURES = ["region", "target_season", "last_phase", "last_age", "same_month_phase",
             "same_month_age", "hist_rounds", "hist_share_phase2", "hist_share_phase3plus",

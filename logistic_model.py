@@ -26,7 +26,8 @@ Model inputs (model_inputs below), all as of the forecast date
   - the newest phase for the target's month of the year, and its age, the same way
   - the share of the area's rounds in Phase 2 and in Phase 3+
   - the season of the target month and the region (yes/no inputs)
-  - with prices: basket_change_3m, basket_change_12m, rice_change_12m
+  - with prices: basket_change_3m, basket_change_12m and rice_change_12m, either as they
+    are or relative to the national change (their _vs_national columns)
   - with ML2: FEWS NET's ML2 phase for the target month
 Left out: hist_rounds (it mostly says how late the row is: at most 12 in training but 15
 in the test rows), lead_months (the inputs above already say how fresh the information
@@ -47,9 +48,14 @@ teammates' task, checks whether it's real) and for test rows that only know Oct 
 (the newest phase is up to 24 months old; training goes up to 16). Phases above 3 would
 count as 3: Cameroon's training rows have none.
 
-Four variants: the history inputs with and without prices, and with and without ML2.
-Prices are our group's data source. Asim reports models that use FEWS NET projections
-separately from fully independent ones, so we need to know what ML2 adds.
+Four variants, to see what each data source adds:
+  history                          FEWS NET phases, season and region only
+  history + ML2                    plus FEWS NET's ML2 projection. We use it, so model.yaml
+                                   must say uses_fewsnet_projections: yes (Asim reports such
+                                   models separately from fully independent ones)
+  history + ML2 + prices           plus the three price changes as they are
+  history + ML2 + relative prices  plus the price changes minus the national change, which
+                                   leaves out countrywide swings (see build_price_features.py)
 
 Phases 4 and 5 never occurred in Cameroon's training rows, so the model can't predict
 them. Every phase gets the benchmark's floor of 0.001, and the model shares out the
@@ -74,13 +80,15 @@ HERE = Path(__file__).resolve().parent
 LEADS = [1, 2, 3, 4]
 FIRST_ROUND = pd.Period("2021-02", "M")  # earlier rounds are only training data
 PERIODS = {"2023-24": [2023, 2024], "2021-22": [2021, 2022]}
-VARIANTS = {"history": (False, False),   # name: (use prices, use ML2)
-            "history + prices": (True, False),
-            "history + ML2": (False, True),
-            "history + prices + ML2": (True, True)}
-METHODS = ["persistence", "climatology"] + list(VARIANTS)
 PRICES = ["basket_change_3m", "basket_change_12m", "rice_change_12m"]
-NUMBERS = ["last_age", "same_month_age", "hist_share_phase2", "hist_share_phase3plus"] + PRICES
+RELATIVE_PRICES = [c + "_vs_national" for c in PRICES]
+VARIANTS = {"history": ([], False),   # name: (price inputs, use ML2)
+            "history + ML2": ([], True),
+            "history + ML2 + prices": (PRICES, True),
+            "history + ML2 + relative prices": (RELATIVE_PRICES, True)}
+METHODS = ["persistence", "climatology"] + list(VARIANTS)
+NUMBERS = (["last_age", "same_month_age", "hist_share_phase2", "hist_share_phase3plus"]
+           + PRICES + RELATIVE_PRICES)
 PHASE_COLS = ["last_phase", "same_month_phase", "ml2_phase"]
 CAN_BE_EMPTY = ["same_month_phase", "same_month_age", "ml2_phase"]
 TOP_PHASE = 3  # the worst phase in Cameroon's training rows
@@ -90,10 +98,12 @@ TEST_LIKE = {1: "1 (Oct 2025)", 2: "2 (Feb 2026)", 3: "3 (Jun 2026)", 4: "4 (Oct
 
 def model_inputs(rows, ranges, prices, ml2):
     """The numbers the model reads for each row (see "Model inputs" at the top).
-    ranges holds the smallest and largest value of each number in the training rows."""
+    ranges holds the smallest and largest value of each number in the training rows,
+    prices the price columns to use (none, PRICES or RELATIVE_PRICES)."""
+    prices = list(prices)
     used = ["last_phase", "last_age", "same_month_phase", "same_month_age",
             "hist_share_phase2", "hist_share_phase3plus", "target_season", "region"]
-    used += (PRICES if prices else []) + (["ml2_phase"] if ml2 else [])
+    used += prices + (["ml2_phase"] if ml2 else [])
     empty = rows[used].isna().sum().drop(CAN_BE_EMPTY, errors="ignore")
     if empty.any():
         raise ValueError(f"unexpected empty values: {empty[empty > 0].to_dict()}")
@@ -118,7 +128,7 @@ def model_inputs(rows, ranges, prices, ml2):
     X = X.join(pd.get_dummies(r["target_season"], prefix="season", dtype=float))
     X = X.join(pd.get_dummies(r["region"], prefix="region", dtype=float))
     if prices:
-        X[PRICES] = r[PRICES]
+        X[prices] = r[prices]
     if ml2:
         X["ml2_unknown"] = r["ml2_phase"].isna().astype(float)
         for k in range(1, TOP_PHASE + 1):

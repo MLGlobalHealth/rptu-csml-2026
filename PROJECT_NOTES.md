@@ -69,6 +69,7 @@ Columns:
 - `n_markets` (how many of the region's markets had a price that month)
 - `basket_change_3m`, `basket_change_12m`, `rice_change_12m`: log changes, where 0.10 ≈ +10%
 - a `_from_national` column for each feature: True when the region had no prices of its own and the national figure was used
+- a `_vs_national` column for each feature: the region's change minus the national change (item by item, then averaged), 0 when the region has no prices of its own. Countrywide swings, like the 2022 food price spike, hit every region at once, so a model can mistake them for whatever else happened that year; the relative change keeps only what is special about the region
 
 ## Baselines (baselines.py → baseline_scores_CM.csv)
 
@@ -110,15 +111,17 @@ A multinomial logistic regression on the training rows, backtested like the base
 | --- | --- | --- | --- | --- |
 | Persistence | 0.0558 | 0 | 0.1441 | 0 |
 | History (FEWS NET phases, season, region) | 0.0434 | +0.22 | 0.0666 | +0.54 |
-| History + prices | 0.0527 | +0.06 | 0.0708 | +0.51 |
 | History + ML2 | 0.0399 | +0.29 | 0.0678 | +0.53 |
-| History + prices + ML2 | 0.0504 | +0.10 | 0.0706 | +0.51 |
+| History + ML2 + prices | 0.0504 | +0.10 | 0.0706 | +0.51 |
+| History + ML2 + relative prices (`_vs_national`) | 0.0506 | +0.09 | 0.0654 | +0.55 |
 
 What we learned:
 
 - The model beats persistence in both periods, mostly on the forecasts where the phase changed (2023–24 RPS 0.25, against 0.81 for persistence).
-- Prices make it worse in both periods, at every regularisation strength tried. Most of the damage is in Northwest and Southwest. The basket weight has a backwards sign (bigger price rises → less Phase 3), so the model is fitting coincidences in time.
-- ML2 helps in 2023–24 but not in 2021–22. Asim reports models that use it separately.
+- Raw prices make it worse in both periods, at every regularisation strength tried, and the basket weight has a backwards sign (bigger price rises → less Phase 3): the model fits countrywide swings that happened to coincide with other changes.
+- Relative prices fix 2021–22: there they give the best model on all three scores. In 2023–24 they still hurt, almost all of it in Southwest. Its areas dropped to Phase 2 every October in 2020–22 but stayed in Phase 3 all of 2023–24; the price model put even more probability on Phase 2 there than the model without prices (0.29 vs 0.24 in 2023, 0.17 vs 0.06 in 2024).
+- Tried in a prototype, no better: using prices only for areas that were ever in Phase 2 or worse.
+- ML2 helps in 2023–24 but not in 2021–22. We use it (see Next steps).
 - Scenario 1 (like Oct 2025, newest phase a year old): the model loses to persistence in 2023–24 (0.0567 vs 0.0522) and wins in 2021–22 (0.0780 vs 0.0920).
 
 ## Progress log
@@ -132,6 +135,7 @@ What we learned:
 - **25 Dec:** added `baselines.py`: persistence, climatology and FEWS NET ML2 backtested on the 2021–2024 rounds (results under Baselines).
 - **26 Dec:** added `build_training_rows.py`: training rows (2020–2024, with the 2025 gap simulated) and test rows for the model.
 - **26 Dec:** added `logistic_model.py`, the first model: it beats persistence in the backtest, and prices don't help it yet (results under First model).
+- **26 Dec:** added price changes relative to the national change (`_vs_national`): they give the best model in 2021–22 but still hurt in 2023–24 (results under First model).
 
 ## Next steps / open questions
 
@@ -141,7 +145,9 @@ What we learned:
 - [x] Build training rows (`build_training_rows.py`)
 - [ ] Rebuild the test rows when `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task) arrives
 - [x] Train a first model on data up to 31 Dec 2024 only (`logistic_model.py`)
-- [ ] Make prices useful, e.g. each region's change minus the national change, or prices only for areas near a phase boundary. Use the findings of Task 2a (the teammates' task)
+- [x] Price changes relative to the national change (`_vs_national`)
+- [ ] Choose the model for the prototype: history + ML2 (best in 2023–24) or history + ML2 + relative prices (best in 2021–22, and uses our price data)
+- [ ] After the Prof's feedback: more ways to make prices useful, guided by Task 2a (the teammates' task), e.g. a stronger penalty on the price weights only
 - [x] Use FEWS NET's ML2 projections as a model input (decided 26 Dec; Asim reports such models separately)
 - [ ] Try stronger regularisation: alpha 10 was slightly better for the history model in both periods
 - [ ] Try ordinal regression. Multinomial logistic regression treats the phases as unrelated categories; ordinal regression knows they are ordered (2 lies between 1 and 3), and RPS rewards forecasts that land close to the real phase

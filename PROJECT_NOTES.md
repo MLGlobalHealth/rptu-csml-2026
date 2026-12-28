@@ -1,6 +1,6 @@
 # Project notes: Cameroon famine forecasting (CSML 2026)
 
-Last updated: 26 Dec 2026
+Last updated: 27 Dec 2026
 
 ## Goal
 
@@ -24,7 +24,8 @@ The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\r
 
 - `forecasts.csv`: exactly 8 columns, `forecast_date, fnid, target_month, p1..p5`. One row per task, and each row sums to 1. Never use a probability of exactly 0 (scores are floored at 0.001).
 - `model.yaml`: team, data_sources, method, uses_fewsnet_projections, notes.
-- Check the file with `python validate_submission.py forecasts.csv tasks.csv`.
+- Each group submits one model: both files go in `submissions/<team>/`. Ours is `submissions/3B-prices/`, following Group 3A's `3A-climate`.
+- Check the file with `py ASIM_DATA/validate_submission.py submissions/3B-prices/forecasts.csv ASIM_DATA/tasks_CM.csv`. `make_forecasts.py` runs this check itself.
 
 ## Scoring
 
@@ -43,6 +44,7 @@ The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\r
 | `WorldBankDataset - CMR_RTFP_mkt_2007_2026-12-14.csv` | World Bank real-time food prices by market, 2007–2026 (27 MB) |
 | `ASIM_DATA/Forecast Submission Standard.pdf` | Partial copy of the rules (no cutoffs) |
 | `ASIM_DATA/Data_Cleaning_Exploration_and_Country_Selection.ipynb` | Asim's data cleaning and country selection |
+| `ASIM_DATA/validate_submission.py` | Asim's checker for `forecasts.csv`, copied from Asim's repo on 27 Dec |
 | `Cameroon_context.ipynb`, `EDA.ipynb`, `EDA_COUNTRY_LEVEL.ipynb` | Our EDA notebooks |
 
 - The `.gitignore` blocks `*.csv`. Add data files with `git add -f <file>`, then push normally. Never use `git push --force`.
@@ -124,6 +126,15 @@ What we learned:
 - ML2 helps in 2023–24 but not in 2021–22. We use it (see Next steps).
 - Scenario 1 (like Oct 2025, newest phase a year old): the model loses to persistence in 2023–24 (0.0567 vs 0.0522) and wins in 2021–22 (0.0780 vs 0.0920).
 
+## Forecasts (make_forecasts.py → submissions/3B-prices/forecasts.csv)
+
+The prototype model, history + ML2 + relative prices, trained once on all 20,256 training rows (the Jun 2020 – Oct 2024 rounds) and run on the 1,536 test rows. The script checks the file itself and with Asim's validator, which says it is valid.
+
+- **Provisional:** until Task 1 (the teammates' task) delivers `fewsnet_cs_recent_CM.csv`, the test rows only know phases up to Oct 2024. When it arrives, rerun `build_training_rows.py`, then `make_forecasts.py`.
+- Capped at the training range: the phase's age in 768 rows (the Jun and Oct 2026 targets only see Oct 2024, 20 and 24 months old, while training goes up to 16), the relative rice change in 77 rows and the relative 3-month basket change in 22.
+- 24 of the 1,536 forecasts predict a change: 3 Far North areas going from Phase 2 (Oct 2024) to Phase 3 in Feb and Jun 2026, mostly where FEWS NET's ML2 also projects Phase 3.
+- The model is very sure about the areas in Phase 3: in Northwest and Southwest, p3 is 0.87–0.90 for Oct 2025 and about 0.99 for the 2026 targets.
+
 ## Progress log
 
 - **Before 23 Dec:** initial EDA and data cleaning for Cameroon (commit 953a0d4).
@@ -136,6 +147,7 @@ What we learned:
 - **26 Dec:** added `build_training_rows.py`: training rows (2020–2024, with the 2025 gap simulated) and test rows for the model.
 - **26 Dec:** added `logistic_model.py`, the first model: it beats persistence in the backtest, and prices don't help it yet (results under First model).
 - **26 Dec:** added price changes relative to the national change (`_vs_national`): they give the best model in 2021–22 but still hurt in 2023–24 (results under First model).
+- **27 Dec:** chose history + ML2 + relative prices for the prototype and added `make_forecasts.py`: our first `forecasts.csv`, valid by Asim's checker, provisional until Task 1's data (the teammates' task) arrives (see Forecasts).
 
 ## Next steps / open questions
 
@@ -143,15 +155,17 @@ What we learned:
 - [x] Reproduce the persistence and climatology baselines for Cameroon (`baselines.py`)
 - [ ] Ask Asim how persistence handles Phase 1 and 5 (see Baselines)
 - [x] Build training rows (`build_training_rows.py`)
-- [ ] Rebuild the test rows when `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task) arrives
+- [ ] Rebuild the test rows when `fewsnet_cs_recent_CM.csv` from Task 1 (the teammates' task) arrives, then rerun `make_forecasts.py`
 - [x] Train a first model on data up to 31 Dec 2024 only (`logistic_model.py`)
 - [x] Price changes relative to the national change (`_vs_national`)
-- [ ] Choose the model for the prototype: history + ML2 (best in 2023–24) or history + ML2 + relative prices (best in 2021–22, and uses our price data)
+- [x] Choose the model for the prototype: history + ML2 + relative prices (decided 27 Dec: best in 2021–22, and uses our price data; history + ML2 was best in 2023–24)
 - [ ] After the Prof's feedback: more ways to make prices useful, guided by Task 2a (the teammates' task), e.g. a stronger penalty on the price weights only
+- [ ] Before adding beef, oil, fish (mackerel) or wheat flour as a feature of its own: check whether it has gaps like maize did. In many months of 2018–2022 no market had maize prices 12 months apart, so a maize column would be empty for about 40% of training rows. All four already count in the basket
 - [x] Use FEWS NET's ML2 projections as a model input (decided 26 Dec; Asim reports such models separately)
 - [ ] Try stronger regularisation: alpha 10 was slightly better for the history model in both periods
 - [ ] Try ordinal regression. Multinomial logistic regression treats the phases as unrelated categories; ordinal regression knows they are ordered (2 lies between 1 and 3), and RPS rewards forecasts that land close to the real phase
-- [ ] Once the model is chosen and Task 1's data (the teammates' task) is in: forecast the test rows, write `forecasts.csv` and `model.yaml`. `model.yaml` must say `uses_fewsnet_projections: yes`
+- [x] Forecast the test rows: `make_forecasts.py` → `submissions/3B-prices/forecasts.csv` (provisional until Task 1's data, the teammates' task, is in)
+- [ ] Write `model.yaml` in `submissions/3B-prices/` (step 10). It must say `uses_fewsnet_projections: yes`
 - [ ] Task 1 (teammate): recent FEWS NET phases → `fewsnet_cs_recent_CM.csv`
 - [ ] Task 2a (teammate): notebook on whether price changes come before phase changes
 - [ ] Task 2b (teammate): is the 2026 rice drop real? Still open with Asim

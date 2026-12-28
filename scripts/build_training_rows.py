@@ -5,7 +5,7 @@ Each row is one forecast: an area (fnid), a target month and a lead time (1-4 mo
 made on forecast_date = the target month minus the lead. The columns hold everything a
 model may know on that forecast date, built only from data published before it. The
 training rows also hold the phase FEWS NET recorded (observed), which the model learns
-to predict.
+to predict. Both files go to the outputs folder:
 
   training_rows_CM.csv  past rounds, Jun 2020 to Oct 2024, with observed. Fit, tune and
                         compare models on these only (training cutoff: 31 Dec 2024).
@@ -51,7 +51,7 @@ fewsnet_cs_recent_CM.csv (in the repo root or ASIM_DATA), which our teammates ar
 in Task 1. Rule 2 allows this for inputs; training never uses it. Until the file is
 there, the 2026 test rows only know October 2024, so rebuild them when it arrives.
 
-Run:  py build_training_rows.py   (after build_price_features.py)
+Run:  py scripts/build_training_rows.py   (after scripts/build_price_features.py)
 """
 
 import argparse
@@ -61,7 +61,8 @@ import pandas as pd
 
 from baselines import load_ml2, load_truth
 
-HERE = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # the repo root (this script is in scripts/)
+OUTPUTS = ROOT / "outputs"  # the CSVs our scripts write
 LEADS = [1, 2, 3, 4]
 SCENARIOS = [1, 2, 3, 4]
 TEST_SCENARIO = {"2025-10": 1, "2026-02": 2, "2026-06": 3, "2026-10": 4}
@@ -179,7 +180,7 @@ def find_recent(given):
     """The teammates' Task 1 file of FEWS NET phases published after October 2024, if it is there."""
     if given:
         return Path(given)
-    for p in (HERE / "fewsnet_cs_recent_CM.csv", HERE / "ASIM_DATA" / "fewsnet_cs_recent_CM.csv"):
+    for p in (ROOT / "fewsnet_cs_recent_CM.csv", ROOT / "ASIM_DATA" / "fewsnet_cs_recent_CM.csv"):
         if p.exists():
             return p
     return None
@@ -187,10 +188,10 @@ def find_recent(given):
 
 def main():
     parser = argparse.ArgumentParser(description="Build the training and test rows for the Cameroon model.")
-    parser.add_argument("--data", default=HERE / "ASIM_DATA", help="folder with the *_CM.csv files")
-    parser.add_argument("--prices", default=HERE / "price_features_CM.csv")
+    parser.add_argument("--data", default=ROOT / "ASIM_DATA", help="folder with the *_CM.csv files")
+    parser.add_argument("--prices", default=OUTPUTS / "price_features_CM.csv")
     parser.add_argument("--recent-cs", help="fewsnet_cs_recent_CM.csv from the teammates' Task 1 (found automatically)")
-    parser.add_argument("--out-dir", default=HERE)
+    parser.add_argument("--out-dir", default=OUTPUTS)
     args = parser.parse_args()
     data, out_dir = Path(args.data), Path(args.out_dir)
 

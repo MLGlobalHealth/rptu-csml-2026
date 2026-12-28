@@ -61,8 +61,8 @@ Phases 4 and 5 never occurred in Cameroon's training rows, so the model can't pr
 them. Every phase gets the benchmark's floor of 0.001, and the model shares out the
 other 0.995, so phases 4 and 5 get exactly 0.001.
 
-Output: model_scores_CM.csv, the scores by period and breakdown, like baseline_scores_CM.csv
-Run:    py logistic_model.py   (after build_training_rows.py; takes about 20 seconds)
+Output: outputs/model_scores_CM.csv, the scores by period and breakdown, like baseline_scores_CM.csv
+Run:    py scripts/logistic_model.py   (after scripts/build_training_rows.py; takes about 20 seconds)
 """
 
 import argparse
@@ -76,7 +76,8 @@ from sklearn.preprocessing import StandardScaler
 
 from baselines import FLOOR, METRICS, P_COLS, around, score_rows
 
-HERE = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # the repo root (this script is in scripts/)
+OUTPUTS = ROOT / "outputs"  # the CSVs our scripts write
 LEADS = [1, 2, 3, 4]
 FIRST_ROUND = pd.Period("2021-02", "M")  # earlier rounds are only training data
 PERIODS = {"2023-24": [2023, 2024], "2021-22": [2021, 2022]}
@@ -246,8 +247,8 @@ def overall(table, period):
 
 def main():
     parser = argparse.ArgumentParser(description="Backtest the logistic regression model against persistence.")
-    parser.add_argument("--rows", default=HERE / "training_rows_CM.csv")
-    parser.add_argument("--out", default=HERE / "model_scores_CM.csv")
+    parser.add_argument("--rows", default=OUTPUTS / "training_rows_CM.csv")
+    parser.add_argument("--out", default=OUTPUTS / "model_scores_CM.csv")
     args = parser.parse_args()
 
     rows = pd.read_csv(args.rows)

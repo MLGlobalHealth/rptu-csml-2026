@@ -1,6 +1,6 @@
 # Project notes: Cameroon famine forecasting (CSML 2026)
 
-Last updated: 27 Dec 2026
+Last updated: 28 Dec 2026
 
 ## Goal
 
@@ -47,6 +47,7 @@ The full rules are in Asim's repo: `D:\Masters\RPTU\Studies\Sem 3\Project\Asim\r
 | `ASIM_DATA/validate_submission.py` | Asim's checker for `forecasts.csv`, copied from Asim's repo on 27 Dec |
 | `Cameroon_context.ipynb`, `EDA.ipynb`, `EDA_COUNTRY_LEVEL.ipynb` | Our EDA notebooks |
 
+- Our scripts are in `scripts/`, and the CSVs they write are in `outputs/`. The exception is `forecasts.csv`, which goes to `submissions/3B-prices/`. Run them from the repo root, in this order: `py scripts/build_price_features.py`, `baselines.py`, `build_training_rows.py`, `logistic_model.py`, `make_forecasts.py`. The scripts below are named without the folder.
 - The `.gitignore` blocks `*.csv`. Add data files with `git add -f <file>`, then push normally. Never use `git push --force`.
 - `origin` = our fork (ParthSalat47). `upstream` = Aditya's repo (adi2197/rptu-csml-2026_Famine_Prediction).
 
@@ -148,6 +149,7 @@ The prototype model, history + ML2 + relative prices, trained once on all 20,256
 - **26 Dec:** added `logistic_model.py`, the first model: it beats persistence in the backtest, and prices don't help it yet (results under First model).
 - **26 Dec:** added price changes relative to the national change (`_vs_national`): they give the best model in 2021–22 but still hurt in 2023–24 (results under First model).
 - **27 Dec:** chose history + ML2 + relative prices for the prototype and added `make_forecasts.py`: our first `forecasts.csv`, valid by Asim's checker, provisional until Task 1's data (the teammates' task) arrives (see Forecasts).
+- **28 Dec:** moved our scripts to `scripts/` and the CSVs they write to `outputs/`.
 
 ## Next steps / open questions
 

@@ -26,8 +26,8 @@ score on the same tasks, so above 0 means better than persistence.
 The headline table uses the 2023 and 2024 rounds, the last two years before the
 training cutoff: that's where we'll also compare our own models.
 
-Run:  py baselines.py
-Prints the main tables and writes every breakdown to baseline_scores_CM.csv.
+Run:  py scripts/baselines.py
+Prints the main tables and writes every breakdown to outputs/baseline_scores_CM.csv.
 """
 
 import argparse
@@ -36,7 +36,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # the repo root (this script is in scripts/)
+OUTPUTS = ROOT / "outputs"  # the CSVs our scripts write
 PHASES = [1, 2, 3, 4, 5]
 P_COLS = ["p1", "p2", "p3", "p4", "p5"]
 LEADS = [1, 2, 3, 4]
@@ -174,9 +175,9 @@ def summarise(per_task, by):
 
 def main():
     parser = argparse.ArgumentParser(description="Score the benchmark baselines on past Cameroon rounds.")
-    parser.add_argument("--truth", default=HERE / "ASIM_DATA" / "truth_train_CM.csv")
-    parser.add_argument("--ml2", default=HERE / "ASIM_DATA" / "fewsnet_projections_CM.csv")
-    parser.add_argument("--out", default=HERE / "baseline_scores_CM.csv")
+    parser.add_argument("--truth", default=ROOT / "ASIM_DATA" / "truth_train_CM.csv")
+    parser.add_argument("--ml2", default=ROOT / "ASIM_DATA" / "fewsnet_projections_CM.csv")
+    parser.add_argument("--out", default=OUTPUTS / "baseline_scores_CM.csv")
     args = parser.parse_args()
 
     truth = load_truth(args.truth)

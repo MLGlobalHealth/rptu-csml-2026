@@ -22,7 +22,7 @@ What it does:
      `month` and does every other step after that, so no row can contain information from
      a later month.
 
-Output: price_features_CM.csv, one row per region and month:
+Output: outputs/price_features_CM.csv, one row per region and month:
   region           region name as in areas.csv (ADMIN1), e.g. "Far North"
   data_month       the last month of prices used
   forecast_date    the forecast date this row is for (first day of the next month);
@@ -37,7 +37,7 @@ Output: price_features_CM.csv, one row per region and month:
   *_vs_national    the same three changes minus the national change; 0 when the region
                    had no prices of its own (it is then no different from the country)
 
-Run:  py build_price_features.py          (needs pandas:  py -m pip install pandas)
+Run:  py scripts/build_price_features.py          (needs pandas:  py -m pip install pandas)
 """
 import argparse
 from pathlib import Path
@@ -127,11 +127,11 @@ def features_as_of(prices, month):
 
 
 def main():
-    here = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parent.parent  # the repo root (this script is in scripts/)
     parser = argparse.ArgumentParser(description="Build region-by-month price features.")
-    parser.add_argument("--prices", type=Path, default=here / PRICE_FILE,
+    parser.add_argument("--prices", type=Path, default=root / PRICE_FILE,
                         help="World Bank RTFP market file")
-    parser.add_argument("--out", type=Path, default=here / "price_features_CM.csv",
+    parser.add_argument("--out", type=Path, default=root / "outputs" / "price_features_CM.csv",
                         help="where to write the features")
     args = parser.parse_args()
 

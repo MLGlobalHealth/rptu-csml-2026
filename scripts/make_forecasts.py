@@ -29,7 +29,7 @@ rerun build_training_rows.py, then this script. The script says so when it runs.
 Output: submissions/3B-prices/forecasts.csv. Asim's README asks each group for a folder
         submissions/<team>/ with forecasts.csv and model.yaml; 3B-prices follows
         Group 3A's 3A-climate.
-Run:    py make_forecasts.py   (after build_training_rows.py; takes a few seconds)
+Run:    py scripts/make_forecasts.py   (after scripts/build_training_rows.py; takes a few seconds)
 """
 
 import argparse
@@ -42,7 +42,8 @@ import pandas as pd
 from baselines import FLOOR, P_COLS
 from logistic_model import NUMBERS, PRICES, RELATIVE_PRICES, VARIANTS, PhaseModel
 
-HERE = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # the repo root (this script is in scripts/)
+OUTPUTS = ROOT / "outputs"  # the CSVs our scripts write
 MODEL = "history + ML2 + relative prices"
 TEAM = "3B-prices"
 KEY = ["forecast_date", "fnid", "target_month"]
@@ -93,10 +94,10 @@ def check(forecasts, tasks, tolerance):
 
 def main():
     parser = argparse.ArgumentParser(description="Train the chosen model and forecast the test tasks.")
-    parser.add_argument("--train", default=HERE / "training_rows_CM.csv")
-    parser.add_argument("--test", default=HERE / "test_rows_CM.csv")
-    parser.add_argument("--tasks", default=HERE / "ASIM_DATA" / "tasks_CM.csv")
-    parser.add_argument("--out", default=HERE / "submissions" / TEAM / "forecasts.csv")
+    parser.add_argument("--train", default=OUTPUTS / "training_rows_CM.csv")
+    parser.add_argument("--test", default=OUTPUTS / "test_rows_CM.csv")
+    parser.add_argument("--tasks", default=ROOT / "ASIM_DATA" / "tasks_CM.csv")
+    parser.add_argument("--out", default=ROOT / "submissions" / TEAM / "forecasts.csv")
     args = parser.parse_args()
 
     train_rows = pd.read_csv(args.train)
@@ -138,10 +139,10 @@ def main():
     problems = check(written, tasks, tolerance=1e-5)
     if problems:
         raise RuntimeError("the written file: " + "; ".join(problems))
-    validator = HERE / "ASIM_DATA" / "validate_submission.py"
+    validator = ROOT / "ASIM_DATA" / "validate_submission.py"
     result = subprocess.run([sys.executable, str(validator), str(out), str(args.tasks)],
                             capture_output=True, text=True)
-    shown = out.relative_to(HERE) if out.is_relative_to(HERE) else out
+    shown = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
     print(f"\nWrote {shown}. Our checks passed. Asim's validate_submission.py says:\n  "
           + result.stdout.strip().replace("\n", "\n  "))
     if result.returncode != 0:
